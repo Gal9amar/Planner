@@ -27,11 +27,19 @@ function israelNow() {
   };
 }
 
+// מועד השליחה: מההגדרות (המנהל יכול לשנות), עם ברירת מחדל שלישי 08:00
+function sendSchedule(s) {
+  const wd = Number.isInteger(s?.send_weekday) && s.send_weekday >= 0 && s.send_weekday <= 6 ? s.send_weekday : SEND_WEEKDAY;
+  const hr = Number.isInteger(s?.send_hour) && s.send_hour >= 0 && s.send_hour <= 23 ? s.send_hour : SEND_HOUR;
+  return { weekday: wd, hour: hr };
+}
+
 async function tick() {
   if (_running || !_sendFn) return;
   const now = israelNow();
-  if (now.weekday !== SEND_WEEKDAY || now.hour !== SEND_HOUR) return;
   const s = db.getSettings();
+  const sch = sendSchedule(s);
+  if (now.weekday !== sch.weekday || now.hour !== sch.hour) return;
   if (!s || s.last_weekly_send === now.date) return;
 
   _running = true;
@@ -56,4 +64,4 @@ function start(sendFn) {
   console.log(`[scheduler] תוזמן: שליחת הרשימה בכל יום שלישי ${String(SEND_HOUR).padStart(2, '0')}:00 (${TZ})`);
 }
 
-module.exports = { start, israelNow, SEND_WEEKDAY, SEND_HOUR };
+module.exports = { start, israelNow, sendSchedule, SEND_WEEKDAY, SEND_HOUR };

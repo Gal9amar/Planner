@@ -190,4 +190,4 @@ curl -k -u gal:PASSWORD -T finitionline/server.js "sftp://phptest1/var/www/plann
 
 - **endpoint חדש:** להוסיף ל-`r` ב-server.js (לפני הסטטיק), עם `authenticate` / `requireAdmin`. לעדכן את הטבלה כאן.
 - **שדה חדש בפריט:** `db.js` (addColumnIfMissing) → `listItems()`/`snapshotItems()` ב-server.js → `rowHtml` ב-index.html → `listHtml` ב-mailer.js.
-- **שינוי מועד השליחה השבועית:** `SEND_WEEKDAY`/`SEND_HOUR` ב-scheduler.js **וגם** `nextWeeklySendDate()` ב-index.html (הטיימר בתחתית).
+- **מועד השליחה השבועית** ניתן לשינוי ע"י המנהל בעמוד ההגדרות (`settings.send_weekday` 0-6 / `send_hour` 0-23; NULL = ברירת מחדל שלישי 08:00 — `SEND_WEEKDAY`/`SEND_HOUR` ב-scheduler.js). ה-scheduler קורא מה-DB בכל tick; `nextWeeklySendDate()` ב-index.html קורא מ-`S.settings` (מגיע מ-`GET /api/settings`).

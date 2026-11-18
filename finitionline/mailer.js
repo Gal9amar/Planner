@@ -111,6 +111,41 @@ function otpHtml({ code, siteName }) {
   `);
 }
 
+// מייל ברוך הבא למנהל חדש - מה אפשר לעשות במסך הניהול
+function welcomeHtml({ siteName, addedBy }) {
+  const appUrl = process.env.APP_URL || '';
+  const li = (icon, title, text) => `
+    <tr><td style="padding:8px 0;vertical-align:top;width:34px;font-size:20px">${icon}</td>
+        <td style="padding:8px 0;vertical-align:top;text-align:right"><b style="color:${BRAND}">${esc(title)}</b><br><span style="color:#555;font-size:14px">${esc(text)}</span></td></tr>`;
+  return shell(siteName, `
+    <p style="margin:0 0 10px;font-size:20px;font-weight:bold;color:${BRAND}">ברוכים הבאים מנהלי אתר FinitiOnline</p>
+    <p style="margin:0 0 16px">${addedBy ? `<span dir="ltr">${esc(addedBy)}</span> הוסיף/ה` : 'הוספת'} אותך כמנהל/ת ב-<b>FinitiOnline</b> - רשימת הקניות המשותפת של המשרד. מעכשיו יש לך גישה למסך ההגדרות ולפעולות הניהול.</p>
+
+    <p style="margin:0 0 6px;font-weight:bold">איך נכנסים?</p>
+    <ol style="margin:0 0 18px;padding:0 20px 0 0;color:#333;font-size:14px">
+      <li>לוחצים על <b>🔑 כניסת מנהל</b> בראש האתר.</li>
+      <li>מזינים את כתובת המייל הזו ולוחצים "שלח לי קוד".</li>
+      <li>מזינים את הקוד בן 6 הספרות שמגיע למייל (תקף ל-10 דקות). אין סיסמה לזכור.</li>
+    </ol>
+
+    <p style="margin:0 0 4px;font-weight:bold">מה אפשר לשנות במסך ההגדרות (⚙)?</p>
+    <table cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 16px">
+      ${li('📧', 'נמעני המייל', 'לאילו כתובות נשלחת הרשימה. אם ריק - היא נשלחת למנהל הראשי.')}
+      ${li('📅', 'מועד השליחה השבועית', 'באיזה יום ובאיזו שעה הרשימה נשלחת אוטומטית (שעון ישראל).')}
+      ${li('🛡️', 'מנהלים', 'הוספה והסרה של מנהלים נוספים.')}
+    </table>
+    <p style="margin:0 0 4px;font-weight:bold">ובמסך הראשי, כמנהל/ת אפשר גם:</p>
+    <ul style="margin:0 0 16px;padding:0 20px 0 0;color:#333;font-size:14px">
+      <li>לשלוח את הרשימה מיד, או לסגור אותה ולשמור להיסטוריה.</li>
+      <li>לנקות את הרשימה המשותפת.</li>
+      <li>להעלות תמונה למוצר (📷 על הכרטיס) ולמחוק מוצרים מהקטלוג.</li>
+      <li>למחוק הזמנות מהיסטוריית הקניות.</li>
+    </ul>
+
+    ${appUrl ? `<table cellpadding="0" cellspacing="0" style="margin:0 auto 8px"><tr><td style="background-color:${BRAND};border-radius:9px;padding:11px 26px"><a href="${esc(appUrl)}" style="color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px">🛒 בואו נתחיל לקנות</a></td></tr></table>` : ''}
+  `);
+}
+
 function listHtml({ siteName, listName, items, dateStr, sentBy, sourceLabel }) {
   const td = 'padding:8px 12px;border:1px solid #d0d7e2;font-size:14px;color:#182338;text-align:right;vertical-align:top';
   const th = `padding:9px 12px;border:1px solid ${BRAND};background-color:${BRAND};color:#ffffff;font-size:14px;font-weight:bold;text-align:right`;
@@ -149,4 +184,4 @@ function fmtQty(q) {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
 }
 
-module.exports = { sendMail, getSmtpConfig, parseRecipients, otpHtml, listHtml, testHtml, FROM_NAME };
+module.exports = { sendMail, getSmtpConfig, parseRecipients, otpHtml, welcomeHtml, listHtml, testHtml, FROM_NAME };

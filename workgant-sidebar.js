@@ -1428,7 +1428,18 @@
     },
 
     async deleteCat(catId) {
-      window._wgsb_deleteCat && window._wgsb_deleteCat(catId);
+      // המחיקה נעשית כאן ולא ב-index.html: ה-categories של index.html נשאר ריק כשהסשן משוחזר (בלי login), ולכן ה-handler שם יצא בשקט
+      const cat = categories.find(c => c.id === catId);
+      if (!cat) return;
+      if ((cat.gantts || []).length > 0) {
+        await Swal.fire({ title: 'לא ניתן למחוק', text: 'מחק קודם את כל הגאנטים בבורד', icon: 'warning', confirmButtonText: 'הבנתי' });
+        return;
+      }
+      const result = await Swal.fire({ title: 'למחוק בורד?', text: `"${cat.name}" יימחק לצמיתות`, icon: 'warning', showCancelButton: true, confirmButtonText: 'מחק', cancelButtonText: 'ביטול', reverseButtons: true });
+      if (!result.isConfirmed) return;
+      const r = await authFetch(`${API}/categories/${catId}`, { method: 'DELETE' });
+      if (!r.ok) { Swal.fire({ title: 'שגיאה', text: 'מחיקת הבורד נכשלה', icon: 'error', confirmButtonText: 'סגור' }); return; }
+      await loadCategories();
     },
 
     async renameGantt(gId, name) {

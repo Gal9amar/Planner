@@ -113,7 +113,18 @@ function addColumnIfMissing(table, column, ddl) {
     console.log(`[db] migration: added ${table}.${column}`);
   }
 }
+// מנהלים נוספים (מעבר למייל הראשי מ-.env) - מקבלים קוד OTP למייל שלהם לכניסה להגדרות
+db.exec(`
+  CREATE TABLE IF NOT EXISTS admins (
+    id         INTEGER PRIMARY KEY,
+    email      TEXT UNIQUE NOT NULL,
+    added_by   TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
 addColumnIfMissing('settings', 'last_weekly_send', 'TEXT');
+addColumnIfMissing('settings', 'send_weekday', 'INTEGER');   // 0=ראשון..6=שבת; NULL = ברירת מחדל (שלישי)
+addColumnIfMissing('settings', 'send_hour', 'INTEGER');      // 0-23; NULL = ברירת מחדל (8)
 addColumnIfMissing('orders', 'created_by', 'TEXT');
 addColumnIfMissing('item_catalog', 'image', 'TEXT');   // תמונת מוצר שהמנהל העלה (data URL מוקטן)
 

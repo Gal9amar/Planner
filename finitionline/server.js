@@ -37,6 +37,7 @@ function settingsPublic() {
     site_name: s?.site_name || process.env.SITE_NAME || SITE_DEFAULT,
     logo_url: s?.logo_url || null,
     list_name: s?.list_name || null,
+    ...(() => { const sch = require('./scheduler').sendSchedule(s); return { send_weekday: sch.weekday, send_hour: sch.hour }; })(),
   };
 }
 
@@ -155,6 +156,10 @@ r.get('/api/version', (_req, res) => res.json({ ok: true, version: PKG_VERSION, 
 r.get('/api/health', (_req, res) => res.json({ ok: true, version: PKG_VERSION, time: nowIso() }));
 
 // ─── הגדרות ─────────────────────────────────────────────────────────────────
+// שם האתר/הרשימה, לוגו ומייל בדיקה - למנהל הראשי בלבד. מנהלים נוספים: נמענים, מועד שליחה וניהול מנהלים.
+const isPrimary = req => !!req.user?.is_admin && !!adminEmail() && String(req.user.email || '').toLowerCase() === String(adminEmail()).toLowerCase();
+const requirePrimary = (req, res, next) => isPrimary(req) ? next() : fail(res, 403, 'פעולה זו פתוחה רק למנהל הראשי');
+
 r.get('/api/settings', (req, res) => {
   const pub = settingsPublic();
   pub.is_admin = !!req.user.is_admin;
@@ -162,6 +167,9 @@ r.get('/api/settings', (req, res) => {
     const s = db.getSettings();
     pub.recipients = s?.recipients || '';
     pub.admin_email = adminEmail();
+    pub.admins = db.prepare(`SELECT email, added_by, created_at FROM admins ORDER BY id`).all();
+    pub.my_email = req.user.email || null;
+    pub.is_primary = isPrimary(req);
     pub.smtp_config_found = !!mailer.getSmtpConfig()._path;
   }
   res.json({ ok: true, ...pub });
@@ -169,25 +177,77 @@ r.get('/api/settings', (req, res) => {
 
 r.put('/api/settings', requireAdmin, (req, res) => {
   const b = req.body || {};
-  const siteName = cleanName(b.site_name) || SITE_DEFAULT;
-  const listName = cleanName(b.list_name).slice(0, 40) || null;
+  const curSettings = db.getSettings();
+  const primary = isPrimary(req);
+  const siteName = primary ? (cleanName(b.site_name) || SITE_DEFAULT) : (curSettings?.site_name || SITE_DEFAULT);
+  const listName = primary ? (cleanName(b.list_name).slice(0, 40) || null) : (curSettings?.list_name || null);
   const recipients = mailer.parseRecipients(b.recipients || '');
   const rawRecipients = String(b.recipients || '').split(/[,;]/).map(x => x.trim()).filter(Boolean);
   if (rawRecipients.length !== recipients.length) return fail(res, 400, 'אחת מכתובות המייל אינה תקינה');
 
+  const cur = require('./scheduler').sendSchedule(db.getSettings());
+  const sendWeekday = b.send_weekday === undefined ? cur.weekday : Number(b.send_weekday);
+  const sendHour = b.send_hour === undefined ? cur.hour : Number(b.send_hour);
+  if (!Number.isInteger(sendWeekday) || sendWeekday < 0 || sendWeekday > 6) return fail(res, 400, 'יום השליחה אינו תקין');
+  if (!Number.isInteger(sendHour) || sendHour < 0 || sendHour > 23) return fail(res, 400, 'שעת השליחה אינה תקינה');
+
   db.prepare(`
-    INSERT INTO settings (id, site_name, list_name, recipients, setup_completed, updated_at)
-    VALUES (1, ?, ?, ?, 1, ?)
+    INSERT INTO settings (id, site_name, list_name, recipients, send_weekday, send_hour, setup_completed, updated_at)
+    VALUES (1, ?, ?, ?, ?, ?, 1, ?)
     ON CONFLICT(id) DO UPDATE SET
       site_name = excluded.site_name, list_name = excluded.list_name,
-      recipients = excluded.recipients, setup_completed = 1, updated_at = excluded.updated_at
-  `).run(siteName, listName, recipients.join(', ') || null, nowIso());
-  logger.log({ user: req.user, action: 'settings_update', details: { siteName, listName, recipients: recipients.length }, ip: req.ip });
+      recipients = excluded.recipients, send_weekday = excluded.send_weekday, send_hour = excluded.send_hour,
+      setup_completed = 1, updated_at = excluded.updated_at
+  `).run(siteName, listName, recipients.join(', ') || null, sendWeekday, sendHour, nowIso());
+  logger.log({ user: req.user, action: 'settings_update', details: { siteName, listName, recipients: recipients.length, sendWeekday, sendHour }, ip: req.ip });
   res.json({ ok: true, ...settingsPublic() });
 });
 
+// ─── מנהלים נוספים (כל מנהל יכול להוסיף/להסיר; המנהל הראשי מ-.env לא ניתן להסרה) ───
+const adminsList = () => db.prepare(`SELECT email, added_by, created_at FROM admins ORDER BY id`).all();
+
+r.post('/api/admins', requireAdmin, async (req, res) => {
+  const parsed = mailer.parseRecipients(String(req.body?.email || ''));
+  if (parsed.length !== 1) return fail(res, 400, 'כתובת המייל אינה תקינה');
+  const email = parsed[0].toLowerCase();
+  if (email === String(adminEmail() || '').toLowerCase()) return fail(res, 409, 'זהו המנהל הראשי - כבר יש לו גישה');
+  if (db.prepare(`SELECT 1 FROM admins WHERE email = ?`).get(email)) return fail(res, 409, 'המייל כבר רשום כמנהל');
+  db.prepare(`INSERT INTO admins (email, added_by) VALUES (?, ?)`).run(email, req.user.email || null);
+  logger.log({ user: req.user, action: 'admin_added', entity: email, ip: req.ip });
+  const out = { ok: true, admins: adminsList() };
+  if (req.body?.send_welcome) {
+    try { await sendWelcome(email, req.user.email); out.welcome_sent = true; }
+    catch (err) { out.welcome_sent = false; out.welcome_error = err.message; }
+  }
+  res.json(out);
+});
+
+async function sendWelcome(email, addedBy) {
+  const siteName = db.getSettings()?.site_name || SITE_DEFAULT;
+  await mailer.sendMail({ to: [email], subject: `ברוכים הבאים כמנהלים - ${siteName}`, html: mailer.welcomeHtml({ siteName, addedBy }) });
+  logger.log({ action: 'admin_welcome_sent', entity: email });
+}
+
+// שליחה חוזרת של מייל ברוך הבא (רק למנהל שנמצא ברשימה)
+r.post('/api/admins/:email/welcome', requireAdmin, async (req, res) => {
+  const email = String(req.params.email || '').trim().toLowerCase();
+  const isPrimary = email === String(adminEmail() || '').toLowerCase();
+  if (!isPrimary && !db.prepare(`SELECT 1 FROM admins WHERE email = ?`).get(email)) return fail(res, 404, 'המנהל לא נמצא');
+  try { await sendWelcome(email, req.user.email); res.json({ ok: true }); }
+  catch (err) { fail(res, 502, `שליחת המייל נכשלה: ${err.message}`); }
+});
+
+r.delete('/api/admins/:email', requireAdmin, (req, res) => {
+  const email = String(req.params.email || '').trim().toLowerCase();
+  const info = db.prepare(`DELETE FROM admins WHERE email = ?`).run(email);
+  if (!info.changes) return fail(res, 404, 'המנהל לא נמצא');
+  db.prepare(`DELETE FROM sessions WHERE email = ?`).run(email);   // מנתק אותו מיד
+  logger.log({ user: req.user, action: 'admin_removed', entity: email, ip: req.ip });
+  res.json({ ok: true, admins: adminsList() });
+});
+
 // לוגו כ-data URL (עד 2MB) - נשמר ב-DB, לא בקבצים, כדי לשרוד פריסות
-r.post('/api/settings/logo', requireAdmin, (req, res) => {
+r.post('/api/settings/logo', requirePrimary, (req, res) => {
   const dataUrl = String(req.body?.data_url || '');
   const m = /^data:(image\/(png|jpeg|jpg|gif|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m) return fail(res, 400, 'הקובץ שנבחר אינו תמונה תקינה');
@@ -199,12 +259,12 @@ r.post('/api/settings/logo', requireAdmin, (req, res) => {
   res.json({ ok: true, logo_url: dataUrl });
 });
 
-r.delete('/api/settings/logo', requireAdmin, (req, res) => {
+r.delete('/api/settings/logo', requirePrimary, (req, res) => {
   db.prepare(`UPDATE settings SET logo_url = NULL, updated_at = ? WHERE id = 1`).run(nowIso());
   res.json({ ok: true });
 });
 
-r.post('/api/email/test', requireAdmin, async (req, res) => {
+r.post('/api/email/test', requirePrimary, async (req, res) => {
   const to = mailer.parseRecipients(req.body?.to || adminEmail());
   if (!to.length) return fail(res, 400, 'כתובת מייל לא תקינה');
   const siteName = db.getSettings()?.site_name || SITE_DEFAULT;

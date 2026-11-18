@@ -43,6 +43,13 @@
   button,input,select,textarea{font-family:inherit;color:inherit;font-size:inherit}
   button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
   input,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+  select{appearance:none;-webkit-appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236b7a90' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat left 12px center;
+         border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 34px;width:100%;cursor:pointer}
+  select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,163,221,.18)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input[type=file]{padding:8px 10px;cursor:pointer}
+  input[type=file]::file-selector-button{margin-inline-end:12px;background:var(--bg);color:var(--brand);border:1px solid var(--line);border-radius:8px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
+  input[type=file]::file-selector-button:hover{border-color:var(--accent)}
   input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,163,221,.18)}
   .wrap{width:80%;margin:0 auto}
   @media (max-width:900px){ .wrap{width:auto;padding:0 14px} }
@@ -161,7 +168,39 @@
   }
 
   /* ---------- pages ---------- */
-  .page{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;display:none;padding-bottom:40px}
+  html.lock{overflow:hidden}
+  .page{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;overscroll-behavior:contain;display:none;padding-bottom:0}
+  /* הגדרות */
+  .swrap{max-width:980px;margin:0 auto;padding:20px 16px 0}
+  .sgrid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+  .scol{display:grid;gap:16px}
+  @media (max-width:820px){ .sgrid{grid-template-columns:1fr} }
+  .scard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;display:grid;gap:14px}
+  .scard label{display:grid;gap:6px;font-size:13.5px;font-weight:600}
+  .scard label small{font-weight:400;color:var(--muted)}
+  .shead{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .shead h3{margin:0;font-size:16px;color:var(--text)}
+  .shead p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+  .sico{flex:none;width:38px;height:38px;border-radius:11px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .sum{background:var(--brand-soft);color:var(--brand);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600}
+  .btn.fit{justify-self:start}
+  .adm{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .adm li{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px}
+  .adm li .em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:start;font-weight:600}
+  .adm li .tag{flex:none}
+  .adm li .rm{flex:none;background:none;border:0;color:var(--danger);font-size:15px;width:28px;height:28px;border-radius:8px}
+  .adm li .rm:hover{background:rgba(217,83,79,.12)}
+  .adm li .wl{flex:none;background:none;border:0;font-size:15px;width:28px;height:28px;border-radius:8px}
+  .adm li .wl:hover{background:var(--brand-soft)}
+  .scard label.admchk{display:flex;align-items:center;gap:8px;font-weight:500;font-size:13px;color:var(--muted);cursor:pointer}
+  .scard label.admchk input{width:auto;accent-color:var(--brand)}
+  .admadd{display:flex;gap:8px}
+  .admadd .btn{flex:none}
+  .ver{color:var(--muted);font-size:12px}
+  .savebar{position:sticky;bottom:0;margin:18px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);
+           border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .savehint{color:var(--muted);font-size:12.5px}
+  @media (max-width:520px){ .savehint{display:none} .savebar .btn{flex:1} }
   .page.on{display:block}
   .ptop{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:2}
   .ptop .bar{min-height:56px}
@@ -240,6 +279,7 @@
     <div class="hbtns">
       <button class="ib" id="themeBtn" title="מצב תצוגה">🌓</button>
       <button class="ib" id="histBtn" title="היסטוריית קניות">🧾 <span class="lbl">היסטוריית קניות</span><span class="badge" id="histBadge" hidden>0</span></button>
+      <button class="ib" id="loginBtn" title="כניסת מנהל">🔑 <span class="lbl">כניסת מנהל</span></button>
       <button class="ib" id="setBtn" title="הגדרות" hidden>⚙ <span class="lbl">הגדרות</span></button>
       <button class="ib cartBtn" id="cartBtn" title="הרשימה">🛒<span class="badge" id="cartBadge" hidden>0</span></button>
     </div>
@@ -305,35 +345,62 @@
     <button class="ib" onclick="closePage('setPage')">← חזרה</button>
     <h2>⚙ הגדרות</h2>
   </div></div>
-  <div class="wrap">
-    <div class="card" style="margin-top:14px">
-      <form class="form" id="setForm">
-        <div id="setErr" class="err" hidden></div>
-        <div id="setOk" class="okbox" hidden></div>
-        <label>שם האתר <small>מוצג בכותרת ובמיילים</small>
-          <input type="text" id="sSite" maxlength="40" placeholder="FinitiOnline"></label>
-        <label>שם הרשימה <small>אופציונלי, מופיע בנושא המייל (למשל "מטבח המשרד")</small>
-          <input type="text" id="sList" maxlength="40"></label>
-        <label>נמעני המייל <small>כתובות מופרדות בפסיק. ריק = מייל המנהל (<span id="sAdminMail"></span>)</small>
-          <input type="text" id="sRecip" placeholder="buyer@finitione.com, office@finitione.com"></label>
-        <div class="acts">
-          <button type="submit" class="btn primary">💾 שמור הגדרות</button>
-          <button type="button" class="btn ghost" id="testMailBtn">✉️ מייל בדיקה</button>
+  <div class="swrap">
+    <form class="sform" id="setForm">
+      <div id="setErr" class="err" hidden></div>
+      <div id="setOk" class="okbox" hidden></div>
+      <div class="sgrid">
+        <div class="scol">
+          <section class="scard" id="cardGeneral">
+            <header class="shead"><span class="sico">🏷️</span><div><h3>כללי</h3><p>איך האתר והרשימה מופיעים בכותרת ובמיילים</p></div></header>
+            <label>שם האתר
+              <input type="text" id="sSite" maxlength="40" placeholder="FinitiOnline"></label>
+            <label>שם הרשימה <small>אופציונלי, מופיע בנושא המייל (למשל "מטבח המשרד")</small>
+              <input type="text" id="sList" maxlength="40"></label>
+          </section>
+          <section class="scard">
+            <header class="shead"><span class="sico">📧</span><div><h3>שליחת הרשימה</h3><p>למי ומתי נשלחת העגלה במייל</p></div></header>
+            <label>נמעני המייל <small>כתובות מופרדות בפסיק. ריק = מייל המנהל (<span id="sAdminMail"></span>)</small>
+              <input type="text" id="sRecip" placeholder="buyer@finitione.com, office@finitione.com"></label>
+            <label>מועד שליחה שבועי
+              <span class="row2">
+                <select id="sDay" aria-label="יום בשבוע"><option value="0">יום ראשון</option><option value="1">יום שני</option><option value="2">יום שלישי</option><option value="3">יום רביעי</option><option value="4">יום חמישי</option><option value="5">יום שישי</option><option value="6">שבת</option></select>
+                <select id="sHour" aria-label="שעה"></select>
+              </span></label>
+            <div class="sum" id="sSum"></div>
+            <button type="button" class="btn ghost sm fit" id="testMailBtn">✉️ שלח מייל בדיקה</button>
+          </section>
         </div>
-        <h3>לוגו</h3>
-        <div class="logo-prev">
-          <img id="sLogoPrev" alt="" hidden>
-          <input type="file" id="sLogo" accept="image/*" style="width:auto">
-          <button type="button" class="btn ghost danger sm" id="sLogoDel" hidden>הסר</button>
+        <div class="scol">
+          <section class="scard" id="cardLogo">
+            <header class="shead"><span class="sico">🖼️</span><div><h3>לוגו</h3><p>עד 2MB, נשמר במסד הנתונים</p></div></header>
+            <div class="logo-prev">
+              <img id="sLogoPrev" alt="" hidden>
+              <input type="file" id="sLogo" accept="image/*" style="width:auto;flex:1;min-width:180px">
+              <button type="button" class="btn ghost danger sm" id="sLogoDel" hidden>הסר</button>
+            </div>
+          </section>
+          <section class="scard">
+            <header class="shead"><span class="sico">🛡️</span><div><h3>מנהלים</h3><p>מי יכול להיכנס להגדרות. כל מנהל מקבל קוד חד-פעמי למייל שלו</p></div></header>
+            <ul class="adm" id="admList"></ul>
+            <div class="admadd">
+              <input type="email" id="admNew" placeholder="name@finitione.com" dir="ltr" autocomplete="off">
+              <button type="button" class="btn primary sm" id="admAdd">➕ הוסף</button>
+            </div>
+            <label class="admchk"><input type="checkbox" id="admWelcome" checked> שלח מייל ברוך הבא עם הסבר על האפשרויות במסך הניהול</label>
+          </section>
+          <section class="scard">
+            <header class="shead"><span class="sico">👤</span><div><h3>החשבון שלי</h3><p id="myMail">ניהול ההתחברות שלך</p></div></header>
+            <button type="button" class="btn ghost sm fit" id="logoutBtn">🚪 התנתק</button>
+            <small class="ver" id="verLine"></small>
+          </section>
         </div>
-        <small style="color:var(--muted)">עד 2MB. נשמר במסד הנתונים.</small>
-        <h3>חשבון מנהל</h3>
-        <div class="acts">
-          <button type="button" class="btn ghost" id="logoutBtn">🚪 התנתק</button>
-        </div>
-        <small style="color:var(--muted)" id="verLine"></small>
-      </form>
-    </div>
+      </div>
+      <div class="savebar">
+        <span class="savehint">שינויים נשמרים רק אחרי לחיצה על "שמור"</span>
+        <button type="submit" class="btn primary">💾 שמור הגדרות</button>
+      </div>
+    </form>
   </div>
 </section>
 
@@ -341,9 +408,10 @@
 <dialog id="adminDlg">
   <div class="dlg">
     <h2>🔑 כניסת מנהל</h2>
-    <p class="lead">ההגדרות (נמענים, שם, לוגו, ניקוי מלא) פתוחות למנהל בלבד. קוד חד-פעמי נשלח למייל המנהל המוגדר בשרת.</p>
+    <p class="lead">ההגדרות (נמענים, שם, לוגו, ניקוי מלא) פתוחות למנהלים בלבד. הזינו את מייל המנהל שלכם ונשלח אליו קוד חד-פעמי.</p>
     <div id="authErr" class="err" hidden style="margin-bottom:12px"></div>
     <div id="adminStep1">
+      <div class="fld" style="margin-bottom:12px">מייל מנהל <input type="email" id="otpEmail" autocomplete="email" placeholder="name@finitione.com" dir="ltr"></div>
       <div class="acts"><button type="button" class="btn primary grow" id="otpReqBtn">📧 שלח לי קוד</button><button type="button" class="btn ghost" onclick="$('#adminDlg').close()">ביטול</button></div>
     </div>
     <form id="adminStep2" hidden>
@@ -585,6 +653,7 @@ function renderBranding(){
   else b.innerHTML = `<span class="brand"><span style="color:var(--brand)">${esc(name)}</span></span>`;
   $('#cartSub').textContent = s.list_name ? s.list_name : 'כל העובדים רואים ומעדכנים את אותה רשימה';
   $('#setBtn').hidden = !S.isAdmin;
+  $('#loginBtn').hidden = S.isAdmin;
   $('#closeActs').hidden = !S.isAdmin;
   $('#adminActs').hidden = !S.isAdmin;
   $('#adminLink').hidden = S.isAdmin;
@@ -599,16 +668,19 @@ async function loadSettings(){
 
 /* ---------- כניסת מנהל (OTP) ---------- */
 function setAuthErr(m){ const e = $('#authErr'); e.hidden = !m; e.textContent = m ? '⚠️ ' + m : ''; }
-function openAdminDlg(){ setAuthErr(''); $('#adminStep1').hidden = false; $('#adminStep2').hidden = true; $('#adminDlg').showModal(); }
+let otpEmailUsed = '';
+function openAdminDlg(){ setAuthErr(''); try { $('#otpEmail').value = localStorage.getItem('fo_admin_email') || ''; } catch(e) {} $('#adminStep1').hidden = false; $('#adminStep2').hidden = true; $('#adminDlg').showModal(); }
 $('#adminLink').onclick = openAdminDlg;
+$('#loginBtn').onclick = openAdminDlg;
 async function requestOtp(btn){
   setAuthErr(''); btn.disabled = true; const t = btn.textContent; btn.textContent = 'שולח… ⏳';
   try {
-    const d = await api('auth/otp/request', {method:'POST', body:{}});
+    if (!$('#adminStep1').hidden) otpEmailUsed = $('#otpEmail').value.trim();
+    const d = await api('auth/otp/request', {method:'POST', body:{email: otpEmailUsed}});
     $('#otpHint').textContent = d.email_hint || 'מייל המנהל';
     $('#adminStep1').hidden = true; $('#adminStep2').hidden = false;
     $('#otpCode').value = ''; $('#otpCode').focus();
-    toast('קוד נשלח למייל המנהל');
+    toast('קוד נשלח למייל');
   } catch(e) { setAuthErr(e.message); }
   finally { btn.disabled = false; btn.textContent = t; }
 }
@@ -617,8 +689,9 @@ $('#otpAgainBtn').onclick = e => requestOtp(e.currentTarget);
 $('#adminStep2').onsubmit = async e => {
   e.preventDefault(); setAuthErr('');
   try {
-    const d = await api('auth/otp/verify', {method:'POST', body:{code: $('#otpCode').value.trim()}});
+    const d = await api('auth/otp/verify', {method:'POST', body:{code: $('#otpCode').value.trim(), email: otpEmailUsed}});
     S.token = d.token; localStorage.setItem('fo_admin_token', S.token);
+    try { localStorage.setItem('fo_admin_email', d.email || otpEmailUsed); } catch(e) {}
     $('#adminDlg').close();
     await loadSettings();
     toast('התחברת כמנהל');
@@ -865,11 +938,24 @@ function israelOffsetMinutes(date){
     .formatToParts(date).reduce((a, x) => { a[x.type] = x.value; return a; }, {});
   return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour === '24' ? 0 : p.hour, p.minute, p.second) - date.getTime()) / 60000);
 }
+const DAY_NAMES = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const sendDay = () => S.settings?.send_weekday ?? 2;
+const sendHour = () => S.settings?.send_hour ?? 8;
+const sendHourTxt = () => String(sendHour()).padStart(2, '0') + ':00';
+function updateSendSum(){
+  const d = +$('#sDay').value, h = String($('#sHour').value).padStart(2, '0');
+  $('#sSum').textContent = `📅 הרשימה תישלח בכל ${d === 6 ? 'שבת' : 'יום ' + DAY_NAMES[d]} בשעה ${h}:00 (שעון ישראל)`;
+}
+(function(){
+  const h = document.getElementById('sHour'); for (let i = 0; i < 24; i++) h.add(new Option(String(i).padStart(2, '0') + ':00', i));
+  h.value = 8; document.getElementById('sDay').value = 2;
+  h.addEventListener('change', updateSendSum); document.getElementById('sDay').addEventListener('change', updateSendSum); updateSendSum();
+})();
 function nextWeeklySendDate(){
   const now = new Date(); const off = israelOffsetMinutes(now);
   const nowIL = new Date(now.getTime() + off * 60000);
-  const target = new Date(Date.UTC(nowIL.getUTCFullYear(), nowIL.getUTCMonth(), nowIL.getUTCDate(), 8, 0, 0));
-  let days = (2 - target.getUTCDay() + 7) % 7;
+  const target = new Date(Date.UTC(nowIL.getUTCFullYear(), nowIL.getUTCMonth(), nowIL.getUTCDate(), sendHour(), 0, 0));
+  let days = (sendDay() - target.getUTCDay() + 7) % 7;
   if (days === 0 && nowIL >= target) days = 7;
   target.setUTCDate(target.getUTCDate() + days);
   return new Date(target.getTime() - off * 60000);
@@ -879,26 +965,26 @@ function renderNextSendNote(){
   const t = nextWeeklySendDate(); const diff = t - new Date();
   const dateTxt = t.toLocaleDateString('he-IL', {timeZone:'Asia/Jerusalem', day:'2-digit', month:'2-digit'});
   if (!S.items.length) {
-    el.innerHTML = `📅 כל מה שתוסיפו כאן עד <b>יום שלישי ${dateTxt} בשעה 08:00</b> יישלח אוטומטית במייל למי שמבצע את ההזמנה.`;
+    el.innerHTML = `📅 כל מה שתוסיפו כאן עד <b>יום ${DAY_NAMES[sendDay()]} ${dateTxt} בשעה ${sendHourTxt()}</b> יישלח אוטומטית במייל למי שמבצע את ההזמנה.`;
     return;
   }
   if (diff > 24 * 3600 * 1000) {
     const days = Math.ceil(diff / (24 * 3600 * 1000));
-    el.innerHTML = `📅 הרשימה תישלח אוטומטית במייל <b>ביום שלישי ${dateTxt} בשעה 08:00</b> (בעוד ${days} ימים). אפשר להמשיך להוסיף ולשנות מוצרים עד אז.`;
+    el.innerHTML = `📅 הרשימה תישלח אוטומטית במייל <b>ביום ${DAY_NAMES[sendDay()]} ${dateTxt} בשעה ${sendHourTxt()}</b> (בעוד ${days} ימים). אפשר להמשיך להוסיף ולשנות מוצרים עד אז.`;
   } else {
     const s = Math.max(0, Math.floor(diff / 1000));
     const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
     const left = h > 0 ? `${h} שעות ו-${m} דקות` : `${m} דקות`;
     const todayTxt = new Date().toLocaleDateString('he-IL', {timeZone:'Asia/Jerusalem', day:'2-digit', month:'2-digit'});
     const when = dateTxt === todayTxt ? 'היום' : 'מחר';
-    el.innerHTML = `⏳ הרשימה תישלח אוטומטית במייל <b>${when} בשעה 08:00</b>, בעוד ${left}. כל שינוי עד אז ייכלל בהזמנה.`;
+    el.innerHTML = `⏳ הרשימה תישלח אוטומטית במייל <b>${when} בשעה ${sendHourTxt()}</b>, בעוד ${left}. כל שינוי עד אז ייכלל בהזמנה.`;
   }
 }
 setInterval(renderNextSendNote, 1000);
 
 /* ---------- עמודים ---------- */
-function openPage(id){ $('#' + id).classList.add('on'); document.body.style.overflow = 'hidden'; $('#' + id).scrollTop = 0; }
-function closePage(id){ $('#' + id).classList.remove('on'); document.body.style.overflow = ''; }
+function openPage(id){ $('#' + id).classList.add('on'); document.documentElement.classList.add('lock'); document.body.style.overflow = 'hidden'; $('#' + id).scrollTop = 0; }
+function closePage(id){ $('#' + id).classList.remove('on'); document.documentElement.classList.remove('lock'); document.body.style.overflow = ''; }
 
 /* ---------- היסטוריה ---------- */
 async function updateHistBadge(){
@@ -967,16 +1053,50 @@ async function openSettings(){
   const s = await api('settings');
   S.settings = s;
   $('#sSite').value = s.site_name || ''; $('#sList').value = s.list_name || '';
+  renderAdmins();
+  ['cardGeneral', 'cardLogo', 'testMailBtn'].forEach(id => { $('#' + id).hidden = !s.is_primary; });   // למנהל הראשי בלבד
+  $('#sDay').value = s.send_weekday ?? 2; $('#sHour').value = s.send_hour ?? 8; updateSendSum();
   $('#sRecip').value = s.recipients || ''; $('#sAdminMail').textContent = s.admin_email || '';
   $('#sLogoPrev').hidden = !s.logo_url; $('#sLogoDel').hidden = !s.logo_url; if (s.logo_url) $('#sLogoPrev').src = s.logo_url;
   if (!s.smtp_config_found) setErr('לא נמצא קובץ smtp-config.json - שליחת מיילים תיכשל עד שיוגדר בשרת');
   openPage('setPage');
 }
+function renderAdmins(){
+  const s = S.settings || {};
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const me = (s.my_email || '').toLowerCase();
+  const rows = [];
+  if (s.admin_email) rows.push(`<li><span class="em">${esc(s.admin_email)}</span><span class="tag">ראשי</span>${s.admin_email.toLowerCase() === me ? '<span class="tag ok">אני</span>' : ''}<button type="button" class="wl" data-em="${esc(s.admin_email)}" title="שלח מייל ברוך הבא (לבדיקה)">✉️</button></li>`);
+  (s.admins || []).forEach(a => rows.push(`<li><span class="em">${esc(a.email)}</span>${a.email === me ? '<span class="tag ok">אני</span>' : ''}<button type="button" class="wl" data-em="${esc(a.email)}" title="שלח שוב מייל ברוך הבא">✉️</button><button type="button" class="rm" data-em="${esc(a.email)}" title="הסר מנהל">🗑️</button></li>`));
+  $('#admList').innerHTML = rows.join('');
+  $('#myMail').textContent = me ? 'מחובר כ-' + me : 'ניהול ההתחברות שלך';
+  $$('#admList .wl').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await api('admins/' + encodeURIComponent(b.dataset.em) + '/welcome', {method:'POST', body:{}}); toast('מייל ברוך הבא נשלח'); }
+    catch(e) { setErr(e.message); } finally { b.disabled = false; }
+  });
+  $$('#admList .rm').forEach(b => b.onclick = async () => {
+    if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'הסר?'; b.style.width = 'auto'; b.style.padding = '0 8px'; setTimeout(() => { if (b.isConnected) { b.dataset.arm = ''; b.textContent = '🗑️'; b.style.width = b.style.padding = ''; } }, 3000); return; }
+    try { const d = await api('admins/' + encodeURIComponent(b.dataset.em), {method:'DELETE'}); S.settings.admins = d.admins; renderAdmins(); toast('המנהל הוסר'); } catch(e) { setErr(e.message); }
+  });
+}
+$('#admAdd').onclick = async () => {
+  const v = $('#admNew').value.trim(); if (!v) return;
+  const btn = $('#admAdd'); btn.disabled = true;
+  try {
+    const d = await api('admins', {method:'POST', body:{email: v, send_welcome: $('#admWelcome').checked}});
+    S.settings.admins = d.admins; $('#admNew').value = ''; renderAdmins();
+    if (d.welcome_sent === false) { setErr('המנהל נוסף, אבל שליחת מייל ברוך הבא נכשלה: ' + d.welcome_error); toast('המנהל נוסף (המייל לא נשלח)', true); }
+    else { setOk(''); toast(d.welcome_sent ? 'המנהל נוסף ונשלח אליו מייל ברוך הבא' : 'המנהל נוסף - יוכל לבקש קוד כניסה למייל שלו'); }
+  } catch(e) { setErr(e.message); }
+  finally { btn.disabled = false; }
+};
+$('#admNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#admAdd').click(); } };
 $('#setBtn').onclick = openSettings;
 $('#setForm').onsubmit = async e => {
   e.preventDefault(); setErr('');
   try {
-    await api('settings', {method:'PUT', body:{site_name: $('#sSite').value, list_name: $('#sList').value, recipients: $('#sRecip').value}});
+    await api('settings', {method:'PUT', body:{site_name: $('#sSite').value, list_name: $('#sList').value, recipients: $('#sRecip').value, send_weekday: +$('#sDay').value, send_hour: +$('#sHour').value}});
     await loadSettings(); setOk('ההגדרות נשמרו'); toast('ההגדרות נשמרו');
   } catch(e) { setErr(e.message); }
 };

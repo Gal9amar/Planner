@@ -20,6 +20,21 @@ function adminEmail() {
   return ADMIN_EMAIL;
 }
 
+// מנהל = המייל הראשי מ-.env או מייל שנוסף בהגדרות (טבלת admins)
+function isAdminEmail(email) {
+  if (!email) return false;
+  if (ADMIN_EMAIL && email === ADMIN_EMAIL) return true;
+  return !!db.prepare(`SELECT 1 FROM admins WHERE email = ?`).get(email);
+}
+
+// מייל מהבקשה (אופציונלי - ריק = המנהל הראשי); null אם לא תקין
+function requestedEmail(req) {
+  const raw = String(req.body?.email || '').trim().toLowerCase();
+  if (!raw) return adminEmail();
+  const parsed = mailer.parseRecipients(raw);
+  return parsed.length === 1 ? parsed[0].toLowerCase() : null;
+}
+
 function generateOtp() {
   return String(crypto.randomInt(100000, 1000000));
 }
@@ -108,7 +123,14 @@ function userLabel(user) {
 // POST /api/auth/otp/request - שולח קוד למייל המנהל (הכתובת קבועה ב-.env)
 router.post('/otp/request', async (req, res) => {
   let email;
-  try { email = adminEmail(); } catch (e) { return res.status(e.status || 500).json({ ok: false, error: e.message }); }
+  try { email = requestedEmail(req); } catch (e) { return res.status(e.status || 500).json({ ok: false, error: e.message }); }
+  if (!email) return res.status(400).json({ ok: false, error: 'כתובת המייל אינה תקינה' });
+
+  // קוד נשלח רק למייל שרשום כמנהל (ראשי או ברשימת המנהלים)
+  if (!isAdminEmail(email)) {
+    logger.log({ action: 'otp_request_unauthorized', entity: email, ip: req.ip });
+    return res.status(403).json({ ok: false, error: 'המייל לא מורשה - הוא אינו רשום ברשימת המנהלים' });
+  }
 
   const lock = isLocked(email);
   if (lock) {
@@ -139,9 +161,11 @@ router.post('/otp/request', async (req, res) => {
 // POST /api/auth/otp/verify { code } → token (admin)
 router.post('/otp/verify', (req, res) => {
   let email;
-  try { email = adminEmail(); } catch (e) { return res.status(e.status || 500).json({ ok: false, error: e.message }); }
+  try { email = requestedEmail(req); } catch (e) { return res.status(e.status || 500).json({ ok: false, error: e.message }); }
+  if (!email) return res.status(400).json({ ok: false, error: 'כתובת המייל אינה תקינה' });
   const code = String(req.body?.code || '').trim();
   if (!/^\d{6}$/.test(code)) return res.status(400).json({ ok: false, error: 'יש להזין קוד בן 6 ספרות' });
+  if (!isAdminEmail(email)) return res.status(403).json({ ok: false, error: 'המייל לא מורשה - הוא אינו רשום ברשימת המנהלים' });
 
   const lock = isLocked(email);
   if (lock) return res.status(423).json({ ok: false, error: 'החשבון נעול זמנית. נסה שוב מאוחר יותר' });
@@ -185,4 +209,4 @@ function maskEmail(e) {
   return `${u.slice(0, 2)}***@${d}`;
 }
 
-module.exports = { router, identify, requireAdmin, userLabel, adminEmail: () => ADMIN_EMAIL };
+module.exports = { router, identify, requireAdmin, userLabel, isAdminEmail, adminEmail: () => ADMIN_EMAIL };
